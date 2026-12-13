@@ -1,0 +1,375 @@
+```html
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sakuku — Pencatat Keuangan Pribadi</title>
+
+  <!-- Memuat Tailwind CSS dan Font Inter -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .animate-item {
+      animation: fadeSlideIn 0.22s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-800 antialiased selection:bg-emerald-600 selection:text-white">
+  <div id="app" class="min-h-screen flex flex-col">
+
+    <!-- 1. HEADER & PENGATURAN MATA UANG -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:h-16 flex flex-wrap items-center justify-between gap-3">
+        <!-- Identitas Aplikasi -->
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-600 to-emerald-500 flex items-center justify-center text-white shadow-sm shadow-emerald-600/25 shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a2.25 2.25 0 00-2.25-2.25H15a3 3 0 11-6 0H5.25A2.25 2.25 0 003 12m18 0v6a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 18v-6m18 0V9M3 12V9m18 0a2.25 2.25 0 00-2.25-2.25H5.25A2.25 2.25 0 003 9m18 0V6a2.25 2.25 0 00-2.25-2.25H5.25A2.25 2.25 0 003 6v3" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 leading-tight">Sakuku</h1>
+            <p class="text-xs text-slate-500 truncate">Pencatat Keuangan Pribadi</p>
+          </div>
+        </div>
+
+        <!-- Kontrol Mata Uang & Ekspor / Reset -->
+        <div class="flex items-center gap-2 sm:gap-2.5 flex-wrap">
+          <!-- Pemilih Mata Uang IDR vs JPY -->
+          <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/80" role="group" aria-label="Pilih Mata Uang">
+            <button
+              type="button"
+              id="btnCurrIDR"
+              onclick="setCurrency('IDR')"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer"
+            >
+              IDR (Rp)
+            </button>
+            <button
+              type="button"
+              id="btnCurrJPY"
+              onclick="setCurrency('JPY')"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer"
+            >
+              JPY (¥)
+            </button>
+          </div>
+
+          <!-- Dropdown / Tombol Ekspor CSV & JSON -->
+          <div class="relative" id="exportDropdownWrapper">
+            <button
+              type="button"
+              onclick="toggleExportMenu()"
+              class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 border border-slate-200 hover:border-emerald-200 transition cursor-pointer"
+            >
+              <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4" />
+              </svg>
+              <span>Ekspor</span>
+              <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+              </svg>
+            </button>
+
+            <div
+              id="exportMenu"
+              class="hidden absolute right-0 mt-2 w-44 rounded-2xl bg-white shadow-lg border border-slate-200/90 py-1.5 z-40 animate-item"
+            >
+              <button
+                type="button"
+                onclick="exportData('csv')"
+                class="w-full text-left px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 flex items-center justify-between cursor-pointer"
+              >
+                <span>Ekspor CSV (Excel)</span>
+                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">.CSV</span>
+              </button>
+              <button
+                type="button"
+                onclick="exportData('json')"
+                class="w-full text-left px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 flex items-center justify-between cursor-pointer"
+              >
+                <span>Ekspor Cadangan JSON</span>
+                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">.JSON</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Tombol Reset Data -->
+          <button
+            type="button"
+            onclick="openResetModal()"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-600 border border-slate-200 hover:border-rose-200 transition cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            <span class="hidden sm:inline">Reset Data</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Wadah Toast Notifikasi -->
+    <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
+
+    <!-- Konten Utama -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+      <!-- Bilah Filter Periode Bulan & Tahun -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white px-4 py-3 rounded-2xl border border-slate-200/80 shadow-2xs">
+        <div class="flex items-center gap-2 text-sm">
+          <span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+          </span>
+          <div>
+            <span class="font-semibold text-slate-900">Periode Laporan:</span>
+            <span id="periodSubtitle" class="text-slate-500 text-xs sm:text-sm ml-1">Bulan Berjalan</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <label for="periodFilter" class="sr-only">Filter Bulan dan Tahun</label>
+          <select
+            id="periodFilter"
+            onchange="handlePeriodChange(event)"
+            class="w-full sm:w-auto px-3.5 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none text-xs sm:text-sm font-semibold text-slate-800 transition cursor-pointer"
+          >
+            <!-- Diisi otomatis berdasarkan bulan transaksi & bulan berjalan -->
+          </select>
+        </div>
+      </div>
+
+      <!-- 2. KARTU RINGKASAN SALDO (DASHBOARD) -->
+      <section aria-label="Ringkasan Saldo" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <!-- Total Saldo Keseluruhan (Semua Waktu) -->
+        <div class="bg-gradient-to-br from-emerald-700 via-emerald-600 to-teal-600 text-white rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-emerald-100">Total Saldo Keseluruhan</span>
+            <span class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center">
+              <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </span>
+          </div>
+          <div class="mt-4">
+            <p id="cardAllTimeBalance" class="text-2xl sm:text-3xl font-extrabold tracking-tight tabular-nums">Rp 0</p>
+            <p class="text-xs text-emerald-100/90 mt-1">Pemasukan − Pengeluaran semua waktu</p>
+          </div>
+        </div>
+
+        <!-- Pemasukan Periode Terpilih -->
+        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs flex flex-col justify-between">
+          <div class="flex items-center justify-between gap-2">
+            <span id="cardIncomeTitle" class="text-xs font-semibold uppercase tracking-wider text-slate-500">Pemasukan Bulan Ini</span>
+            <span class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M7 17l9.2-9.2M17 17V7H7" />
+              </svg>
+            </span>
+          </div>
+          <div class="mt-4">
+            <p id="cardPeriodIncome" class="text-2xl font-bold tracking-tight text-emerald-600 tabular-nums">Rp 0</p>
+            <p id="cardIncomeMeta" class="text-xs text-slate-500 mt-1">0 transaksi masuk</p>
+          </div>
+        </div>
+
+        <!-- Pengeluaran Periode Terpilih -->
+        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs flex flex-col justify-between">
+          <div class="flex items-center justify-between gap-2">
+            <span id="cardExpenseTitle" class="text-xs font-semibold uppercase tracking-wider text-slate-500">Pengeluaran Bulan Ini</span>
+            <span class="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 border border-rose-100 flex items-center justify-center">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 7l-9.2 9.2M7 7v10h10" />
+              </svg>
+            </span>
+          </div>
+          <div class="mt-4">
+            <p id="cardPeriodExpense" class="text-2xl font-bold tracking-tight text-rose-600 tabular-nums">Rp 0</p>
+            <p id="cardExpenseMeta" class="text-xs text-slate-500 mt-1">0 transaksi keluar</p>
+          </div>
+        </div>
+
+        <!-- Arus Kas Bersih Periode Terpilih -->
+        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs flex flex-col justify-between">
+          <div class="flex items-center justify-between gap-2">
+            <span id="cardNetTitle" class="text-xs font-semibold uppercase tracking-wider text-slate-500">Arus Kas Bersih</span>
+            <span class="w-9 h-9 rounded-xl bg-teal-50 text-teal-600 border border-teal-100 flex items-center justify-center">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3" />
+              </svg>
+            </span>
+          </div>
+          <div class="mt-4">
+            <p id="cardPeriodNet" class="text-2xl font-bold tracking-tight text-slate-900 tabular-nums">Rp 0</p>
+            <p id="cardNetMeta" class="text-xs text-slate-500 mt-1">Selisih pemasukan & pengeluaran</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Layout 2 Kolom Desktop: Kiri (Form & Anggaran/Kategori) | Kanan (Riwayat Interaktif) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Kolom Kiri -->
+        <div class="lg:col-span-5 space-y-6">
+
+          <!-- 3. FORM TAMBAH / EDIT TRANSAKSI CEPAT -->
+          <section aria-labelledby="txFormTitle" class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-2xs">
+            <div class="flex items-center justify-between gap-2 mb-4">
+              <div>
+                <h2 id="txFormTitle" class="text-base sm:text-lg font-bold text-slate-900">Tambah Transaksi</h2>
+                <p id="txFormSubtitle" class="text-xs text-slate-500 mt-0.5">Catat pemasukan atau pengeluaran harian Anda</p>
+              </div>
+              <button
+                type="button"
+                id="cancelEditBtn"
+                onclick="cancelEditMode()"
+                class="hidden px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200 transition cursor-pointer"
+              >
+                Batal Edit
+              </button>
+            </div>
+
+            <form id="txForm" onsubmit="handleSaveTransaction(event)" class="space-y-4">
+              <input type="hidden" id="editingTxId" value="" />
+              <input type="hidden" id="txType" value="expense" />
+
+              <!-- Toggle Tipe Transaksi: Pengeluaran (Merah) vs Pemasukan (Hijau) -->
+              <div>
+                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-2">Tipe Transaksi</label>
+                <div class="grid grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    id="btnTypeExpense"
+                    onclick="setFormType('expense')"
+                    class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-semibold border transition cursor-pointer"
+                  >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M17 7l-9.2 9.2M7 7v10h10" />
+                    </svg>
+                    Pengeluaran
+                  </button>
+                  <button
+                    type="button"
+                    id="btnTypeIncome"
+                    onclick="setFormType('income')"
+                    class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-semibold border transition cursor-pointer"
+                  >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M7 17l9.2-9.2M17 17V7H7" />
+                    </svg>
+                    Pemasukan
+                  </button>
+                </div>
+              </div>
+
+              <!-- Input Nominal dengan Format Ribuan Otomatis -->
+              <div>
+                <label for="txAmountFormatted" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+                  Nominal (<span id="formCurrCode">IDR</span>)
+                </label>
+                <div class="relative">
+                  <span id="formCurrSymbol" class="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-400 select-none">
+                    Rp
+                  </span>
+                  <input
+                    type="text"
+                    inputmode="numeric"
+                    id="txAmountFormatted"
+                    oninput="handleAmountTyping(event)"
+                    autocomplete="off"
+                    required
+                    placeholder="50.000"
+                    class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 focus:bg-white border border-slate-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none text-base font-bold text-slate-900 tabular-nums transition"
+                  />
+                </div>
+              </div>
+
+              <!-- Pilihan Kategori dengan Ikon -->
+              <div>
+                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-2">Kategori</label>
+                <div id="categoryGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  <!-- Dirender oleh JS -->
+                </div>
+                <input type="hidden" id="txCategory" value="Makan & Minum" />
+              </div>
+
+              <!-- Tanggal & Catatan Singkat -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="txDate" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+                    Tanggal
+                  </label>
+                  <input
+                    type="date"
+                    id="txDate"
+                    required
+                    class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 focus:bg-white border border-slate-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none text-sm font-medium text-slate-800 transition"
+                  />
+                </div>
+
+                <div>
+                  <label for="txNote" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+                    Catatan Singkat
+                  </label>
+                  <input
+                    type="text"
+                    id="txNote"
+                    maxlength="100"
+                    placeholder="Contoh: Makan siang..."
+                    class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 focus:bg-white border border-slate-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none text-sm text-slate-800 placeholder:text-slate-400 transition"
+                  />
+                </div>
+              </div>
+
+              <!-- Error Inline -->
+              <div id="formErrorBox" class="hidden text-xs font-medium text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3.5 py-2.5"></div>
+
+              <!-- Tombol Simpan -->
+              <button
+                type="submit"
+                id="submitTxBtn"
+                class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white text-sm font-semibold shadow-sm shadow-emerald-600/20 transition flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                </svg>
+                <span id="submitTxBtnLabel">Simpan Transaksi</span>
+              </button>
+            </form>
+          </section>
+
+          <!-- 4. ANALISIS PENGELUARAN & ANGGARAN (BUDGET) -->
+          <section aria-labelle
